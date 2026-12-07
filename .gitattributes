@@ -1,0 +1,2 @@
+# Shell scripts precisam de LF mesmo quando o repo é editado no Windows (CRLF quebra o shebang)
+*.sh text eol=lf

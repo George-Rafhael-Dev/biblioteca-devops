@@ -12,9 +12,7 @@
       community.docker.docker_container_info:
         name: "{{ item }}"
       loop:
-        - biblioteca-db
-        - biblioteca-api
-        - biblioteca-frontend
+        - biblioteca
       register: biblioteca_containers
 
     - name: Garantir que os containers estao em execucao
@@ -28,9 +26,9 @@
       loop_control:
         label: "{{ item.item }}"
 
-    - name: Testar API local
+    - name: Testar API local (via proxy do Nginx)
       ansible.builtin.uri:
-        url: http://localhost:3000/livros
+        url: http://localhost:8090/api/livros
         status_code: 200
       register: api_response
       retries: 10
@@ -45,5 +43,5 @@
     - name: Exibir resultado
       ansible.builtin.debug:
         msg:
-          - "API: http://localhost:3000"
-          - "Frontend: http://localhost:8090"
+          - "Aplicacao: http://localhost:8090/login.html"
+          - "API: http://localhost:8090/api"
