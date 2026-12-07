@@ -1,0 +1,89 @@
+# Pré-requisito: Secret criado FORA do Git (veja docs/kubernetes.md):
+#   kubectl create secret generic biblioteca-secret --from-literal=DB_PASSWORD=... --from-literal=JWT_SECRET=...
+# A imagem no GHCR precisa estar pública (ou adicione imagePullSecrets).
+#
+# UM contêiner por pod: Nginx (frontend) + API (Node.js) + PostgreSQL. 2 réplicas.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: biblioteca
+  labels:
+    app: biblioteca
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: biblioteca
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # sobe 1 pod novo antes de derrubar um antigo...
+      maxUnavailable: 0    # ...então nunca fica sem pod atendendo durante a atualização
+  template:
+    metadata:
+      labels:
+        app: biblioteca
+    spec:
+      containers:
+        - name: biblioteca
+          image: ghcr.io/george-rafhael-dev/biblioteca:v2.0.0
+          ports:
+            - containerPort: 80
+          env:
+            - name: DB_USER
+              value: postgres
+            - name: DB_NAME
+              value: biblioteca
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: biblioteca-secret
+                  key: DB_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: biblioteca-secret
+                  key: JWT_SECRET
+            # Usuário de demonstração (opcional): garante o mesmo login em todas as réplicas
+            - name: SEED_MATRICULA
+              valueFrom:
+                secretKeyRef:
+                  name: biblioteca-secret
+                  key: SEED_MATRICULA
+                  optional: true
+            - name: SEED_SENHA
+              valueFrom:
+                secretKeyRef:
+                  name: biblioteca-secret
+                  key: SEED_SENHA
+                  optional: true
+          # Pronto = Nginx responde E a API consegue consultar o banco
+          readinessProbe:
+            httpGet:
+              path: /api/livros
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 6
+          # Vivo = Nginx responde (se API ou banco morrerem, o entrypoint derruba o contêiner)
+          livenessProbe:
+            httpGet:
+              path: /login.html
+              port: 80
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        # Efêmero de propósito: cada pod nasce com banco novo (tabelas + seed do initdb).
+        # Dados cadastrados em um pod NÃO existem nas outras réplicas e somem se o pod morrer.
+        - name: pgdata
+          emptyDir: {}

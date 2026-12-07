@@ -1,4 +1,5 @@
-const API_URL = `http://${window.location.hostname}:3000`;
+// Caminho relativo: o Nginx do frontend encaminha /api/* para a API (ver nginx.conf)
+const API_URL = "/api";
 
 // Exibir alertas
 function mostrarMensagem(texto, tipo) {

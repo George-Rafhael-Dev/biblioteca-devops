@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/tests
+**/jest.config.js
+**/Dockerfile
+**/docker-compose.yml
+**/*.md
+**/.env
+.DS_Store

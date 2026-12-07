@@ -1,62 +1,23 @@
 services:
-  db:
-    image: postgres:15-alpine
-    container_name: biblioteca-db
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
-    # ports:
-    #   - "5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    networks:
-      - biblioteca-net
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  api:
+  # Tudo em UM contêiner: Nginx (frontend) + API (Node.js) + PostgreSQL (ver app/Dockerfile)
+  biblioteca:
     build:
-      context: ./app/backend
+      context: ./app
       dockerfile: Dockerfile
-    container_name: biblioteca-api
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-    environment:
-      PORT: 3000
-      JWT_SECRET: ${JWT_SECRET}
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_NAME: ${DB_NAME}
-    depends_on:
-      db:
-        condition: service_healthy
-    networks:
-      - biblioteca-net
-
-  frontend:
-    build:
-      context: ./app/frontend
-      dockerfile: Dockerfile
-    container_name: biblioteca-frontend
+    container_name: biblioteca
     restart: unless-stopped
     ports:
       - "8090:80"
-    depends_on:
-      - api
-    networks:
-      - biblioteca-net
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      # opcionais: usuário de demonstração criado na 1ª inicialização do banco
+      SEED_MATRICULA: ${SEED_MATRICULA:-}
+      SEED_SENHA: ${SEED_SENHA:-}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
 
 volumes:
   pgdata:
-
-networks:
-  biblioteca-net:
-    driver: bridge

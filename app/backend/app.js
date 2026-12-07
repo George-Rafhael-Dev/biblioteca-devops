@@ -1,3 +1,4 @@
+const os = require('os');
 const express = require('express');
 const cors = require('cors');
 const { Pool } = require('pg');
@@ -73,6 +74,12 @@ function autenticarToken(req, res, next) {
 }
 // Rota raiz para verificar se a API está rodando
 app.get("/", (req, res) => res.json({ status: "API rodando" }));
+
+// Versão da imagem (vem da tag do Git no build) e pod/contêiner que respondeu.
+// Útil para provar o balanceamento entre réplicas e a troca de versão no Kubernetes.
+app.get("/info", (req, res) =>
+  res.json({ versao: process.env.APP_VERSION || "dev", instancia: os.hostname() })
+);
 
 // ROTAS DE AUTENTICAÇÃO
 app.post("/cadastro", async (req, res) => {

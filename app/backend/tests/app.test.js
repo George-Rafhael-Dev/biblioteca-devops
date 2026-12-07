@@ -10,4 +10,14 @@ describe("API da Biblioteca", () => {
       status: "API rodando"
     });
   });
+
+  test("GET /info deve informar a versão e a instância que respondeu", async () => {
+    const response = await request(app).get("/info");
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toEqual({
+      versao: expect.any(String),
+      instancia: expect.any(String)
+    });
+  });
 });

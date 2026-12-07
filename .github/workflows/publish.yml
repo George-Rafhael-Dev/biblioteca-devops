@@ -29,20 +29,14 @@ jobs:
 
       - uses: docker/setup-buildx-action@v4
 
-      - name: Build e push - Backend
+      - name: Build e push - Imagem unica (Nginx + API + PostgreSQL)
         uses: docker/build-push-action@v7
         with:
-          context: ./app/backend
+          context: ./app
+          file: ./app/Dockerfile
           push: true
+          build-args: |
+            APP_VERSION=${{ github.ref_name }}
           tags: |
-            ${{ env.REGISTRY }}/${{ env.OWNER_LC }}/biblioteca-backend:${{ github.ref_name }}
-            ${{ env.REGISTRY }}/${{ env.OWNER_LC }}/biblioteca-backend:latest
-
-      - name: Build e push - Frontend
-        uses: docker/build-push-action@v7
-        with:
-          context: ./app/frontend
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ env.OWNER_LC }}/biblioteca-frontend:${{ github.ref_name }}
-            ${{ env.REGISTRY }}/${{ env.OWNER_LC }}/biblioteca-frontend:latest
+            ${{ env.REGISTRY }}/${{ env.OWNER_LC }}/biblioteca:${{ github.ref_name }}
+            ${{ env.REGISTRY }}/${{ env.OWNER_LC }}/biblioteca:latest

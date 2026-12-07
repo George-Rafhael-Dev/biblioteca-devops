@@ -10,127 +10,43 @@ terraform {
 provider "docker" {}
 
 # ---------------------------------------------------------
-# REDE DO TERRAFORM
+# IMAGEM ÚNICA (Nginx + API + PostgreSQL)
 # ---------------------------------------------------------
 
-resource "docker_network" "biblioteca" {
-  name = "biblioteca-terraform-net"
-}
-
-# ---------------------------------------------------------
-# IMAGENS
-# ---------------------------------------------------------
-
-resource "docker_image" "postgres" {
-  name = "postgres:15-alpine"
-}
-
-resource "docker_image" "api" {
-  name = "biblioteca-api:terraform"
+resource "docker_image" "biblioteca" {
+  name = "biblioteca:terraform"
 
   build {
-    context    = "${path.module}/../app/backend"
-    dockerfile = "Dockerfile"
-  }
-}
-
-resource "docker_image" "frontend" {
-  name = "biblioteca-frontend:terraform"
-
-  build {
-    context    = "${path.module}/../app/frontend"
+    context    = "${path.module}/../app"
     dockerfile = "Dockerfile"
   }
 }
 
 # ---------------------------------------------------------
-# BANCO DE DADOS
+# CONTÊINER ÚNICO
 # ---------------------------------------------------------
 
-resource "docker_container" "db" {
-  name  = "biblioteca-db"
-  image = docker_image.postgres.image_id
+resource "docker_container" "biblioteca" {
+  name  = "biblioteca"
+  image = docker_image.biblioteca.image_id
 
   restart = "unless-stopped"
 
+  # DB_HOST/DB_PORT são definidos pelo entrypoint (banco no próprio contêiner)
   env = [
-    "POSTGRES_USER=${var.db_user}",
-    "POSTGRES_PASSWORD=${var.db_password}",
-    "POSTGRES_DB=${var.db_name}"
-  ]
-
-  volumes {
-    volume_name    = "biblioteca-pgdata"
-    container_path = "/var/lib/postgresql/data"
-  }
-
-  networks_advanced {
-    name = docker_network.biblioteca.name
-  }
-
-  /*
-  ports {
-    internal = 5432
-    external = 5433
-    ip       = "127.0.0.1"
-  }
-  */
-}
-
-# ---------------------------------------------------------
-# API
-# ---------------------------------------------------------
-
-resource "docker_container" "api" {
-  name  = "biblioteca-api"
-  image = docker_image.api.image_id
-
-  restart = "unless-stopped"
-
-  env = [
-    "PORT=3000",
     "JWT_SECRET=${var.jwt_secret}",
-    "DB_HOST=biblioteca-db",
-    "DB_PORT=5432",
     "DB_USER=${var.db_user}",
     "DB_PASSWORD=${var.db_password}",
     "DB_NAME=${var.db_name}"
   ]
 
   ports {
-    internal = 3000
-    external = 3000
-  }
-
-  networks_advanced {
-    name = docker_network.biblioteca.name
-  }
-
-  depends_on = [
-    docker_container.db
-  ]
-}
-
-# ---------------------------------------------------------
-# FRONTEND
-# ---------------------------------------------------------
-
-resource "docker_container" "frontend" {
-  name  = "biblioteca-frontend"
-  image = docker_image.frontend.image_id
-
-  restart = "unless-stopped"
-
-  ports {
     internal = 80
     external = 8090
   }
 
-  networks_advanced {
-    name = docker_network.biblioteca.name
+  volumes {
+    volume_name    = "biblioteca-pgdata"
+    container_path = "/var/lib/postgresql/data"
   }
-
-  depends_on = [
-    docker_container.api
-  ]
 }
